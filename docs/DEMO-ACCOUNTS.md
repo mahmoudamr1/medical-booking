@@ -21,6 +21,19 @@ App URL: **http://localhost:3000** · Login page: http://localhost:3000/auth/log
 | 6 | Clinic owner | `clinic.owner@example.test` | `Demo-hYkWzO43sg!` | http://localhost:3000/dashboard/clinic | role `patient` + clinic role **owner** of *Al Shifa Medical Center* → all clinic permissions (organization, branches, staff, doctors, appointments view/book/manage, schedules, reports) | 2 branches (Nasr City, Heliopolis) with opening hours, 2 affiliated doctors, 1 receptionist, clinic appointments incl. reception bookings |
 | 7 | Receptionist / clinic staff | `reception@example.test` | `Demo-Ws6Yu7zXIW!` | http://localhost:3000/dashboard/clinic | role `patient` + clinic role **receptionist** at Al Shifa → appointments view/book/manage, schedules view | Can book on behalf of patients, confirm/cancel/complete; cannot manage staff, branches or reports; no access to other clinics |
 
+## Presentation accounts (shared password `12345678`)
+
+Easy-to-type accounts for presenting the project, defined in `backend/config/demo.php` → `presentation`
+(override the password with `DEMO_PRESENTATION_PASSWORD`). They are refused at login when `APP_ENV=production`
+(matched by exact address, so other users on the same domain are unaffected). Mail is `log` locally, so nothing is
+sent to these addresses.
+
+| Role | Email | Password | Dashboard | Data |
+|---|---|---|---|---|
+| Admin | `admin@gmail.com` | `12345678` | http://localhost:3000/dashboard/admin | Full admin role: sees all platform data |
+| Doctor | `doctor@gmail.com` | `12345678` | http://localhost:3000/dashboard/doctor | Approved internist at Al Shifa (Nasr City), instant booking, same schedule as the other core doctors |
+| User (patient) | `user@gmail.com` | `12345678` | http://localhost:3000/dashboard/patient | 3 visits with the presentation doctor: completed + reviewed (`MB-PRES0001`), upcoming confirmed (`MB-PRES0002`), pending confirmation (`MB-PRES0003`) |
+
 ## Supporting accounts (shared password `Demo-RiHnPunOQz!`)
 
 | Email | Purpose |

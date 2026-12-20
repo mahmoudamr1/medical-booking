@@ -42,6 +42,8 @@ class DemoSeeder extends Seeder
         'dr.volunteer@example.test' => ['د. ليلى حمدي', 'ممارس عام - طبيبة متطوعة', 'General Practitioner (volunteer)', 'general-practice', 8, 'nasr-city', 250, 15, VerificationStatus::Approved],
         'dr.pending@example.test' => ['د. طارق جمال', 'أخصائي الأنف والأذن', 'ENT Specialist', 'ent', 4, 'heliopolis', 300, 20, VerificationStatus::Pending],
         'dr.pending2@example.test' => ['د. رانيا فؤاد', 'أخصائية المسالك البولية', 'Urology Specialist', 'urology', 6, 'dokki', 320, 20, VerificationStatus::Pending],
+        // Presentation account (config demo.presentation, password 12345678)
+        'doctor@gmail.com' => ['د. محمد عبد الرحمن', 'استشاري الباطنة', 'Consultant Internist', 'internal-medicine', 12, 'nasr-city', 400, 20, VerificationStatus::Approved],
     ];
 
     /** Branch opening hours: Sat–Thu 09:00–23:00, Friday closed. */
@@ -58,6 +60,11 @@ class DemoSeeder extends Seeder
         PatientProfile::firstOrCreate(['user_id' => $patient->id]);
         $patient2 = DemoFactory::user('patient2@example.test', 'سارة التجريبية', [RoleName::Patient]);
         PatientProfile::firstOrCreate(['user_id' => $patient2->id]);
+
+        // Presentation accounts (config demo.presentation); the doctor is in self::DOCTORS.
+        DemoFactory::user('admin@gmail.com', 'مدير النظام', [RoleName::Admin]);
+        $user = DemoFactory::user('user@gmail.com', 'مستخدم تجريبي', [RoleName::Patient]);
+        PatientProfile::firstOrCreate(['user_id' => $user->id]);
 
         $branches = $this->clinics();
         foreach (self::DOCTORS as $email => $definition) {

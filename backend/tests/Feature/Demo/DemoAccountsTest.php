@@ -33,11 +33,16 @@ class DemoAccountsTest extends TestCase
     /** Real password login (POST /auth/login), then continue as that user for subsequent requests. */
     private function login(string $key): void
     {
-        $this->app['auth']->forgetGuards();
         $a = config("demo.accounts.$key");
+        $this->loginWith($a['email'], $a['password']);
+    }
+
+    private function loginWith(string $email, string $password): void
+    {
+        $this->app['auth']->forgetGuards();
         $this->flushSession();
-        $res = $this->postJson('/api/v1/auth/login', ['email' => $a['email'], 'password' => $a['password']], $this->apiHeaders())
-            ->assertOk()->assertJsonPath('data.email', $a['email']);
+        $res = $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => $password], $this->apiHeaders())
+            ->assertOk()->assertJsonPath('data.email', $email);
         $this->actingAsUser(User::findOrFail($res->json('data.id')));
     }
 
@@ -143,15 +148,50 @@ class DemoAccountsTest extends TestCase
             ->assertOk()->assertJsonPath('data.can.review', true);
     }
 
+    public function test_presentation_accounts_log_in_with_the_simple_password_and_have_data(): void
+    {
+        $this->seedDemo();
+        $password = config('demo.presentation.password');
+        $accounts = config('demo.presentation.accounts');
+
+        $expect = [
+            'admin' => [['admin'], '/api/v1/admin/stats'],
+            'doctor' => [['patient', 'doctor'], '/api/v1/doctor/dashboard'],
+            'user' => [['patient'], '/api/v1/patient/appointments'],
+        ];
+        foreach ($expect as $key => [$roles, $url]) {
+            $this->loginWith($accounts[$key]['email'], $password);
+            $me = $this->getJson('/api/v1/auth/me', $this->apiHeaders())->assertOk();
+            $this->assertEqualsCanonicalizing($roles, $me->json('data.roles'), "$key roles");
+            $this->getJson($url, $this->apiHeaders())->assertOk();
+        }
+
+        $this->loginWith($accounts['user']['email'], $password);
+        $summary = $this->getJson('/api/v1/patient/appointments/summary', $this->apiHeaders())->json('data');
+        foreach (['upcoming', 'pending', 'completed'] as $group) {
+            $this->assertGreaterThan(0, $summary[$group], "presentation user has $group appointments");
+        }
+        $this->loginWith($accounts['doctor']['email'], $password);
+        $this->getJson('/api/v1/auth/me', $this->apiHeaders())->assertJsonPath('data.doctor_profile.verification_status', 'approved');
+        $this->assertGreaterThan(0, $this->getJson('/api/v1/doctor/dashboard', $this->apiHeaders())->json('data.counts.completed'));
+    }
+
     public function test_production_guards(): void
     {
         $this->app['env'] = 'production';
         $this->artisan('demo:seed')->assertFailed();
         $this->assertSame(0, User::where('email', 'admin@example.test')->count());
 
-        User::factory()->create(['email' => 'admin@example.test', 'password' => 'whatever-123']);
-        $this->withoutMiddleware(ValidateCsrfToken::class)->postJson('/api/v1/auth/login', ['email' => 'admin@example.test', 'password' => 'whatever-123'], $this->apiHeaders())
-            ->assertUnprocessable();
+        foreach (['admin@example.test', config('demo.presentation.accounts.admin.email')] as $email) {
+            User::factory()->create(['email' => $email, 'password' => 'whatever-123']);
+            $this->withoutMiddleware(ValidateCsrfToken::class)->postJson('/api/v1/auth/login', ['email' => $email, 'password' => 'whatever-123'], $this->apiHeaders())
+                ->assertUnprocessable();
+        }
+
+        // Only the exact presentation addresses are refused, never their whole (real) domain.
+        User::factory()->patient()->create(['email' => 'real.person@gmail.com', 'password' => 'whatever-123']);
+        $this->withoutMiddleware(ValidateCsrfToken::class)->postJson('/api/v1/auth/login', ['email' => 'real.person@gmail.com', 'password' => 'whatever-123'], $this->apiHeaders())
+            ->assertOk();
         $this->app['env'] = 'testing';
     }
 }

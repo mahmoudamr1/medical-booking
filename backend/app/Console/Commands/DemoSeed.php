@@ -42,6 +42,11 @@ class DemoSeed extends Command
         $this->table(['Role', 'Email', 'Password (dev only)', 'Dashboard'], $rows);
         $this->line('Supporting accounts (patient2, other doctors, clinic2.owner) use: '.config('demo.support_password'));
 
+        $password = config()->string('demo.presentation.password');
+        $rows = collect(config()->array('demo.presentation.accounts'))->map(fn ($a, $key) => [$key, $a['email'], $password, $a['dashboard']])->values()->all();
+        $this->info('Presentation accounts (simple shared password):');
+        $this->table(['Role', 'Email', 'Password (dev only)', 'Dashboard'], $rows);
+
         return self::SUCCESS;
     }
 }

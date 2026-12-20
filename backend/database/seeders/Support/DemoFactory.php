@@ -43,13 +43,16 @@ final class DemoFactory
         return $user;
     }
 
-    /** Documented demo accounts have their own password; every supporting account shares one. */
+    /** Documented demo accounts have their own password, presentation accounts share a simple one, every supporting account shares another. */
     public static function passwordFor(string $email): string
     {
         foreach (config()->array('demo.accounts') as $account) {
             if ($account['email'] === $email) {
                 return $account['password'];
             }
+        }
+        if (in_array($email, array_column(config()->array('demo.presentation.accounts'), 'email'), true)) {
+            return config()->string('demo.presentation.password');
         }
 
         return config()->string('demo.support_password');

@@ -54,9 +54,9 @@ cat <<EOF
   ┌───────────────────────────────────────────────────────────┐
   │  App:      http://localhost:3000                            │
   │  API:      http://localhost:8000/api/v1/health              │
-  │  Login:    admin@example.test   / Demo-GGH0Z6zRKs!          │
-  │            patient@example.test / Demo-AxXlsaoJM4!          │
-  │            dr.karim@example.test / Demo-PUoLRPjAHp!         │
+  │  Login:    admin@gmail.com  / 12345678                      │
+  │            doctor@gmail.com / 12345678                      │
+  │            user@gmail.com   / 12345678                      │
   │  All demo accounts: docs/DEMO-ACCOUNTS.md                   │
   │  Ctrl+C stops everything                                    │
   └───────────────────────────────────────────────────────────┘

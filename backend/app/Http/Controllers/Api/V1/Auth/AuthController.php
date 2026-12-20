@@ -33,7 +33,9 @@ class AuthController extends Controller
         $credentials = ['email' => mb_strtolower($request->string('email')), 'password' => $request->string('password')];
 
         // Demo accounts are development-only: never usable in production even if the rows exist.
-        if (app()->isProduction() && str_ends_with($credentials['email'], '@example.test')) {
+        // Presentation accounts use real-looking addresses, so they are matched exactly (never the whole domain).
+        $presentationEmails = array_column(config()->array('demo.presentation.accounts'), 'email');
+        if (app()->isProduction() && (str_ends_with($credentials['email'], '@example.test') || in_array($credentials['email'], $presentationEmails, true))) {
             throw ValidationException::withMessages(['email' => [__('api.auth.invalid_credentials')]]);
         }
 

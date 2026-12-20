@@ -57,6 +57,10 @@ class DemoActivitySeeder extends Seeder
         'MB-DEMO0012' => ['dr.karim@example.test', 'patient2@example.test', 1, '10:00', AppointmentStatus::CancelledByDoctor, 'patient'],
         'MB-DEMO0013' => ['dr.salma@example.test', 'patient2@example.test', 2, '10:00', AppointmentStatus::Confirmed, 'clinic_staff'],
         'MB-DEMO0014' => ['dr.karim@example.test', 'patient2@example.test', 3, '13:00', AppointmentStatus::Confirmed, 'clinic_staff'],
+        // Presentation accounts: the user's visits with the presentation doctor
+        'MB-PRES0001' => ['doctor@gmail.com', 'user@gmail.com', -4, '10:00', AppointmentStatus::Completed, 'patient'],
+        'MB-PRES0002' => ['doctor@gmail.com', 'user@gmail.com', 1, '11:00', AppointmentStatus::Confirmed, 'patient'],
+        'MB-PRES0003' => ['doctor@gmail.com', 'user@gmail.com', 3, '10:00', AppointmentStatus::PendingConfirmation, 'patient'],
         // Rating fixtures (see RATING_FIXTURES): completed visits that are never reviewed by the seeder.
         'MB-RATE0001' => ['dr.nour@example.test', 'patient@example.test', -8, '11:00', AppointmentStatus::Completed, 'patient'],
         'MB-RATE0002' => ['dr.hany@example.test', 'patient@example.test', -9, '11:00', AppointmentStatus::Completed, 'patient'],
@@ -74,6 +78,7 @@ class DemoActivitySeeder extends Seeder
         'MB-DEMO0001' => [5, 'طبيب ممتاز وشرح الحالة بوضوح. (تقييم تجريبي)', false],
         'MB-DEMO0008' => [4, 'Very attentive, short waiting time. (demo review)', false],
         'MB-DEMO0009' => [2, 'تعليق غير لائق تم إخفاؤه (تقييم تجريبي)', true],
+        'MB-PRES0001' => [5, 'دكتور محترم وشرح كل حاجة بالتفصيل. (تقييم تجريبي)', false],
     ];
 
     public function run(): void

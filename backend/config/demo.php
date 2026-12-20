@@ -19,4 +19,15 @@ return [
 
     // Shared password for the supporting accounts (extra patients/doctors, second clinic owner).
     'support_password' => env('DEMO_PASSWORD_SUPPORT', 'Demo-RiHnPunOQz!'),
+
+    // Easy-to-type accounts for presenting the project: one per main role, one simple shared password.
+    // Seeded by DemoSeeder (+ appointments in DemoActivitySeeder); rejected at login in production.
+    'presentation' => [
+        'password' => env('DEMO_PRESENTATION_PASSWORD', '12345678'),
+        'accounts' => [
+            'admin' => ['email' => 'admin@gmail.com', 'dashboard' => '/dashboard/admin'],
+            'doctor' => ['email' => 'doctor@gmail.com', 'dashboard' => '/dashboard/doctor'],
+            'user' => ['email' => 'user@gmail.com', 'dashboard' => '/dashboard/patient'],
+        ],
+    ],
 ];

@@ -72,6 +72,14 @@ Full reset: `php artisan demo:seed --fresh`. Details, permissions and test data:
 
 Supporting accounts (patient2, other doctors, clinic2.owner) use `Demo-RiHnPunOQz!`.
 
+**Presentation accounts** (easy to type, one shared password `12345678`, local/dev only):
+
+| Role | Email | Password | Dashboard |
+|---|---|---|---|
+| Admin | admin@gmail.com | `12345678` | http://localhost:3000/dashboard/admin |
+| Doctor | doctor@gmail.com | `12345678` | http://localhost:3000/dashboard/doctor |
+| User (patient) | user@gmail.com | `12345678` | http://localhost:3000/dashboard/patient |
+
 ## Run everything in one terminal
 `dev.bat` (double-click) or `bash scripts/dev.sh` → http://localhost:3000
 
