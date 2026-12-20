@@ -61,8 +61,10 @@ for bin in psql initdb pg_ctl pg_isready redis-server redis-cli node npm; do
 done
 
 # --- A frontend copied from Windows holds Windows-only native binaries: reinstall it here ---------
-if [ -d "$ROOT/frontend/node_modules" ] && ! ls -d "$ROOT"/frontend/node_modules/@next/swc-darwin-* >/dev/null 2>&1; then
-  echo "-> frontend/node_modules was installed on another OS: removing it (dev.sh reinstalls it)"
+# Also when node_modules/.bin is missing (a zip or download drops its symlinks: "next: command not found").
+if [ -d "$ROOT/frontend/node_modules" ] && { ! ls -d "$ROOT"/frontend/node_modules/@next/swc-darwin-* >/dev/null 2>&1 \
+    || [ ! -e "$ROOT/frontend/node_modules/.bin/next" ]; }; then
+  echo "-> frontend/node_modules was copied from elsewhere: removing it (dev.sh reinstalls it)"
   rm -rf "$ROOT/frontend/node_modules" "$ROOT/frontend/.next"
 fi
 

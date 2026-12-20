@@ -11,14 +11,13 @@ source "$ROOT/scripts/env.sh"
 IS_MAC=false
 if [ "$(uname -s)" = "Darwin" ]; then IS_MAC=true; fi
 
+# .env first: dev-services.sh reads DB_PORT from it.
+if [ ! -f "$ROOT/backend/.env" ]; then cp "$ROOT/backend/.env.example" "$ROOT/backend/.env"; fi
 bash "$ROOT/scripts/dev-services.sh" start || { echo "Could not start PostgreSQL/Redis (see above)."; exit 1; }
 
 # First-run setup (idempotent).
 if [ ! -f "$ROOT/backend/vendor/autoload.php" ]; then (cd "$ROOT/backend" && composer install --no-interaction); fi
-if [ ! -f "$ROOT/backend/.env" ]; then
-  cp "$ROOT/backend/.env.example" "$ROOT/backend/.env"
-  (cd "$ROOT/backend" && php artisan key:generate -q)
-fi
+if grep -q '^APP_KEY=$' "$ROOT/backend/.env"; then (cd "$ROOT/backend" && php artisan key:generate -q); fi
 (cd "$ROOT/backend" && php artisan migrate --force -q)
 if [ "$(cd "$ROOT/backend" && php artisan tinker --execute='echo \App\Models\Specialty::count();' 2>/dev/null | tail -1)" = "0" ]; then
   (cd "$ROOT/backend" && php artisan db:seed --force -q)

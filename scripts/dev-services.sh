@@ -10,6 +10,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/scripts/env.sh"
 
 PGDATA="$ROOT/.tools/pgdata"
+# DB_PORT in backend/.env wins, so a machine that already runs another PostgreSQL on 5432 just sets DB_PORT=5433.
+PGPORT="${PGPORT:-$(sed -n 's/^DB_PORT=//p' "$ROOT/backend/.env" 2>/dev/null | tr -d '"\r' | tail -1)}"
 PGPORT="${PGPORT:-5432}"
 REDIS_PORT="${REDIS_PORT:-6379}"
 DB_USER="${DB_USERNAME:-medical_user}"
@@ -66,7 +68,12 @@ start() {
     echo "postgres already running"
   else
     # Fully detach stdio so the daemon doesn't hold the caller's pipe open.
-    pg_ctl -D "$PGDATA" -l "$LOGDIR/postgres.log" -w start </dev/null >/dev/null 2>&1
+    # -p overrides the port written into postgresql.conf at initdb.
+    if ! pg_ctl -D "$PGDATA" -l "$LOGDIR/postgres.log" -o "-p $PGPORT" -w start </dev/null >/dev/null 2>&1; then
+      tail -n 5 "$LOGDIR/postgres.log"
+      echo "PostgreSQL did not start on :$PGPORT. If another PostgreSQL already uses it, set DB_PORT=5433 in backend/.env."
+      exit 1
+    fi
     echo "postgres started on :$PGPORT"
   fi
   pg_bootstrap
