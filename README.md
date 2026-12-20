@@ -81,7 +81,8 @@ Supporting accounts (patient2, other doctors, clinic2.owner) use `Demo-RiHnPunOQ
 | User (patient) | user@gmail.com | `12345678` | http://localhost:3000/dashboard/patient |
 
 ## Run everything in one terminal
-`dev.bat` (double-click) or `bash scripts/dev.sh` → http://localhost:3000
+Windows: `dev.bat` (double-click) or `bash scripts/dev.sh` → http://localhost:3000
+macOS: `dev.command` (double-click; first run installs only the missing tools with Homebrew) → http://localhost:3000
 
 ## Documentation
 | Topic | Document |

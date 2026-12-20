@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # One-terminal development runner:
 #   PostgreSQL + Redis, Laravel API (:8000), queue worker, scheduler, Next.js (:3000)
-# Usage (Git Bash, repo root):  bash scripts/dev.sh        Ctrl+C stops everything.
+# Usage (repo root):  bash scripts/dev.sh        Ctrl+C stops everything.
+#   Windows: Git Bash, or double-click dev.bat     macOS: double-click dev.command (installs what's missing first)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=/dev/null
 source "$ROOT/scripts/env.sh"
+IS_MAC=false
+if [ "$(uname -s)" = "Darwin" ]; then IS_MAC=true; fi
 
-bash "$ROOT/scripts/dev-services.sh" start
+bash "$ROOT/scripts/dev-services.sh" start || { echo "Could not start PostgreSQL/Redis (see above)."; exit 1; }
 
 # First-run setup (idempotent).
 if [ ! -f "$ROOT/backend/vendor/autoload.php" ]; then (cd "$ROOT/backend" && composer install --no-interaction); fi
@@ -23,18 +26,24 @@ fi
 if [ ! -d "$ROOT/frontend/node_modules" ]; then (cd "$ROOT/frontend" && npm install); fi
 
 PIDS=()
+SED_UNBUFFERED=-u # GNU sed (Git Bash); BSD sed on macOS line-buffers with -l
+if $IS_MAC; then SED_UNBUFFERED=-l; fi
 run() { # name color dir command...
   local name=$1 color=$2 dir=$3; shift 3
-  ( cd "$dir" && "$@" 2>&1 | sed -u "s/^/$(printf '\033[%sm[%s]\033[0m ' "$color" "$name")/" ) &
+  ( cd "$dir" && "$@" 2>&1 | sed "$SED_UNBUFFERED" "s/^/$(printf '\033[%sm[%s]\033[0m ' "$color" "$name")/" ) &
   PIDS+=($!)
 }
 
 cleanup() {
   echo; echo "Stopping..."
   for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null; done
-  # Windows: make sure the PHP / Node children are gone too.
-  taskkill //F //IM php.exe >/dev/null 2>&1
-  for p in $(netstat -ano | grep -E ':3000 .*LISTENING' | awk '{print $5}' | sort -u); do taskkill //F //PID "$p" >/dev/null 2>&1; done
+  # Make sure the PHP / Node children are gone too.
+  if $IS_MAC; then
+    for p in $(lsof -ti tcp:3000 -sTCP:LISTEN; lsof -ti tcp:8000 -sTCP:LISTEN); do kill "$p" 2>/dev/null; done
+  else
+    taskkill //F //IM php.exe >/dev/null 2>&1
+    for p in $(netstat -ano | grep -E ':3000 .*LISTENING' | awk '{print $5}' | sort -u); do taskkill //F //PID "$p" >/dev/null 2>&1; done
+  fi
   bash "$ROOT/scripts/dev-services.sh" stop
   exit 0
 }
