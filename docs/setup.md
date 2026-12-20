@@ -29,14 +29,18 @@ Stop services: `bash scripts/dev-services.sh stop`. Status: `… status`.
 
 One terminal instead: double-click `dev.bat` (or `bash scripts/dev.sh`); it also does the first-run steps above.
 
-## Option C — macOS (Homebrew)
+## Option C — macOS (project-local, no Homebrew)
 Double-click **`dev.command`** in Finder (if macOS blocks it the first time: right-click → Open). It runs
-`scripts/setup-mac.sh`, which installs **only what is missing** with Homebrew (Homebrew itself, PHP 8.4 unless a
-PHP ≥ 8.3 with `pdo_pgsql` is already there, Composer, PostgreSQL 18 unless a server already runs on :5432, Redis,
-Node.js ≥ 20.9), then `scripts/dev.sh`: services, role + databases + extensions, `composer install`, `.env`,
-migrations, demo data, `npm install`, and all processes → http://localhost:3000. Ctrl+C stops everything.
-Same from a terminal: `bash scripts/setup-mac.sh && bash scripts/dev.sh`.
+`scripts/setup-mac.sh`, which installs the whole toolchain **inside the project** in `.tools/`: micromamba plus
+prebuilt conda-forge packages, one environment per tool in `.tools/envs/` (PHP 8.5 with `pdo_pgsql`, PostgreSQL 18,
+Redis 8, Node.js 24) and Composer. Nothing is installed system-wide, so deleting the project folder removes it all.
+Then `scripts/dev.sh` does the rest: services, role + databases + extensions, `composer install`, `.env`, migrations,
+demo data, `npm install`, and all processes → http://localhost:3000. Ctrl+C stops everything.
+Same from a terminal: `bash scripts/setup-mac.sh && bash scripts/dev.sh`. The first run needs internet and takes a while.
 A `frontend/node_modules` copied from Windows is removed and reinstalled automatically (it holds Windows-only binaries).
+
+On both platforms npm and Composer caches also live in `.tools/cache/` (set by `scripts/env.sh`).
+To remove everything: stop the app (Ctrl+C), then delete the project folder.
 
 ## Option B — Docker
 ```bash

@@ -82,7 +82,7 @@ Supporting accounts (patient2, other doctors, clinic2.owner) use `Demo-RiHnPunOQ
 
 ## Run everything in one terminal
 Windows: `dev.bat` (double-click) or `bash scripts/dev.sh` → http://localhost:3000
-macOS: `dev.command` (double-click; first run installs only the missing tools with Homebrew) → http://localhost:3000
+macOS: `dev.command` (double-click; first run downloads the toolchain into `.tools/`, nothing system-wide) → http://localhost:3000
 
 ## Documentation
 | Topic | Document |

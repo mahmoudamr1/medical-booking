@@ -2,7 +2,7 @@
 # One-terminal development runner:
 #   PostgreSQL + Redis, Laravel API (:8000), queue worker, scheduler, Next.js (:3000)
 # Usage (repo root):  bash scripts/dev.sh        Ctrl+C stops everything.
-#   Windows: Git Bash, or double-click dev.bat     macOS: double-click dev.command (installs what's missing first)
+#   Windows: Git Bash, or double-click dev.bat     macOS: double-click dev.command (first run sets up .tools/)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

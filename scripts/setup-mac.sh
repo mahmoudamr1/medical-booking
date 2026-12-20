@@ -1,60 +1,64 @@
 #!/usr/bin/env bash
-# macOS setup, idempotent: installs ONLY the tools that are missing, with Homebrew.
-#   PHP >= 8.3 with pdo_pgsql (installs php@8.4), Composer, PostgreSQL 18, Redis, Node.js >= 20.9
+# macOS setup, idempotent. Installs the whole toolchain INSIDE the project (.tools/, gitignored):
+# nothing system-wide and no Homebrew, so deleting the project folder removes everything.
+#   micromamba (one binary) + prebuilt conda-forge packages, one small environment per tool
+#   (their newest builds pin different library versions, so they cannot share one environment):
+#     PHP 8.5 (pdo_pgsql, intl, mbstring, ...), PostgreSQL 18, Redis 8, Node.js 24 — plus Composer.
 # Services, databases, .env, composer/npm install, migrations and demo data are handled by scripts/dev.sh.
-# Usage: bash scripts/setup-mac.sh   (dev.command runs it before every start; it is quick once everything is there)
+# Usage: bash scripts/setup-mac.sh   (dev.command runs it before every start; it is instant once installed)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TOOLS="$ROOT/.tools"
 [ "$(uname -s)" = "Darwin" ] || { echo "macOS only. On Windows use scripts/setup-toolchain.sh."; exit 1; }
-
-# --- Homebrew (may be installed but missing from PATH in a double-clicked shell) ---------------
-load_brew() {
-  command -v brew >/dev/null 2>&1 && return 0
-  for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-    if [ -x "$b" ]; then eval "$("$b" shellenv)"; return 0; fi
-  done
-  return 1
-}
-if ! load_brew; then
-  echo "-> installing Homebrew (it asks for your Mac password once)"
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  load_brew
-fi
-
-installed() { brew list --versions "$1" >/dev/null 2>&1; }
-ensure() { # formula — brew install unless already installed
-  if installed "$1"; then echo "✓ $1"; else echo "-> installing $1"; brew install "$1"; fi
-}
-
 # shellcheck source=/dev/null
-source "$ROOT/scripts/env.sh" # puts an installed php@8.4 / postgresql@18 first on PATH
+source "$ROOT/scripts/env.sh" # MAMBA_ROOT_PREFIX, PHPRC and caches inside .tools/
 
-# --- PHP: any PHP >= 8.3 with pdo_pgsql already on PATH is fine ---------------------------------
-if command -v php >/dev/null 2>&1 && php -r 'exit(PHP_VERSION_ID >= 80300 && extension_loaded("pdo_pgsql") ? 0 : 1);'; then
-  echo "✓ php $(php -r 'echo PHP_VERSION;')"
-else
-  ensure php@8.4
+# --- micromamba ------------------------------------------------------------------------------
+MM="$TOOLS/bin/micromamba"
+if [ ! -x "$MM" ]; then
+  echo "-> downloading micromamba"
+  arch=osx-64
+  if [ "$(uname -m)" = "arm64" ]; then arch=osx-arm64; fi
+  mkdir -p "$TOOLS"
+  curl -fsSL "https://micro.mamba.pm/api/micromamba/$arch/latest" | tar -xj -C "$TOOLS" bin/micromamba
 fi
 
-if command -v composer >/dev/null 2>&1; then echo "✓ composer"; else ensure composer; fi
+tool_env() { # name binary spec — one conda-forge environment per tool: .tools/envs/<name>
+  local name=$1 binary=$2 spec=$3 prefix="$TOOLS/envs/$1"
+  if [ -x "$prefix/bin/$binary" ]; then echo "✓ $name"; return 0; fi
+  echo "-> installing $spec"
+  rm -rf "$prefix" # a half-finished earlier attempt
+  "$MM" create --yes --quiet --no-rc --override-channels -c conda-forge -p "$prefix" "$spec"
+}
+tool_env php php php=8.5
+tool_env pgsql pg_ctl postgresql=18
+tool_env redis redis-server redis-server=8
+tool_env node node nodejs=24
 
-# --- PostgreSQL: reuse a server already running on :5432 (e.g. Postgres.app), else postgresql@18 ---
-if installed postgresql@18; then
-  echo "✓ postgresql@18"
-elif command -v pg_isready >/dev/null 2>&1 && pg_isready -h localhost -p 5432 -q; then
-  echo "✓ using the PostgreSQL server already running on :5432"
-else
-  ensure postgresql@18
+# --- Composer and php.ini --------------------------------------------------------------------
+if [ ! -s "$TOOLS/composer/composer.phar" ]; then
+  echo "-> downloading composer"
+  mkdir -p "$TOOLS/composer"
+  curl -fsSL -o "$TOOLS/composer/composer.phar" https://getcomposer.org/download/latest-stable/composer.phar
 fi
+mkdir -p "$TOOLS/etc"
+[ -f "$TOOLS/etc/php.ini" ] || cat > "$TOOLS/etc/php.ini" <<'INI'
+memory_limit=1G
+date.timezone=Africa/Cairo
+upload_max_filesize=10M
+post_max_size=12M
+opcache.enable=1
+opcache.enable_cli=1
+INI
 
-if installed redis || redis-cli ping >/dev/null 2>&1; then echo "✓ redis"; else ensure redis; fi
-
-if command -v node >/dev/null 2>&1 && node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 20 || (a === 20 && b >= 9) ? 0 : 1)'; then
-  echo "✓ node $(node -v)"
-else
-  ensure node
-fi
+# --- Check what the app needs --------------------------------------------------------------------
+# shellcheck source=/dev/null
+source "$ROOT/scripts/env.sh" # put the new environments on PATH
+php -r 'foreach (["pdo_pgsql", "intl", "mbstring", "openssl", "sodium", "zip", "bcmath", "pcntl"] as $e) { if (!extension_loaded($e)) { fwrite(STDERR, "PHP is missing the $e extension\n"); exit(1); } }'
+for bin in psql initdb pg_ctl pg_isready redis-server redis-cli node npm; do
+  command -v "$bin" >/dev/null || { echo "missing $bin in .tools/envs"; exit 1; }
+done
 
 # --- A frontend copied from Windows holds Windows-only native binaries: reinstall it here ---------
 if [ -d "$ROOT/frontend/node_modules" ] && ! ls -d "$ROOT"/frontend/node_modules/@next/swc-darwin-* >/dev/null 2>&1; then
@@ -62,4 +66,4 @@ if [ -d "$ROOT/frontend/node_modules" ] && ! ls -d "$ROOT"/frontend/node_modules
   rm -rf "$ROOT/frontend/node_modules" "$ROOT/frontend/.next"
 fi
 
-echo "✓ macOS toolchain ready"
+echo "✓ toolchain ready in .tools/ (PHP $(php -r 'echo PHP_VERSION;'), Node $(node -v))"
