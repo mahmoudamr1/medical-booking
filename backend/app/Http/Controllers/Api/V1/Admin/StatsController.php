@@ -26,14 +26,15 @@ class StatsController extends Controller
               (select count(*) from volunteer_profiles where status = 'active') as active_volunteers
         ");
 
+        // "Now" comes from the application clock (not SQL now()), like every other time rule.
         $appointments = DB::table('appointments')->whereBetween('starts_at', [$from, $to])->selectRaw("
             count(*) as total,
-            count(*) filter (where status = 'confirmed' and starts_at >= now()) as upcoming,
+            count(*) filter (where status = 'confirmed' and starts_at >= ?) as upcoming,
             count(*) filter (where status = 'pending_confirmation') as pending,
             count(*) filter (where status = 'completed') as completed,
             count(*) filter (where status like 'cancelled_by_%') as cancelled,
             count(*) filter (where status = 'no_show') as no_show
-        ")->first();
+        ", [now()])->first();
 
         $urgent = DB::table('urgent_requests')->selectRaw("
             count(*) filter (where status in ('searching','notifying','accepted','in_progress')) as open,
