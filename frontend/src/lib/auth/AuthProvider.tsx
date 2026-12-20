@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionApi, type RegisterPayload } from './api';
 import { isApiError, onUnauthenticated } from '@/lib/api/client';
 import type { CurrentUser } from '@/types/api';
@@ -63,9 +63,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await sessionApi.logout();
+    } catch (e) {
+      // 401: the session had already ended (expired, or logged out in another tab), so the user is out anyway.
+      if (!(isApiError(e) && e.status === 401)) throw e;
     } finally {
-      // Drop every cached private query, then mark the session as anonymous.
-      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'public' });
+      // Drop every cached private query, then mark the session as anonymous. The `me` query is kept and set
+      // to null instead: removing it would detach the mounted useQuery, so the header kept the old user.
+      queryClient.removeQueries({
+        predicate: (q) => q.queryKey[0] !== 'public' && q.queryHash !== hashKey(ME_QUERY_KEY),
+      });
       queryClient.setQueryData(ME_QUERY_KEY, null);
     }
   }, [queryClient]);
